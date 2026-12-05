@@ -1,5 +1,4 @@
 
-
 name: Build Zayn AI APK
 
 on:
@@ -78,6 +77,66 @@ jobs:
 
           dependencies {
               implementation("com.google.mlkit:text-recognition:16.0.1")
+          }
+          EOF
+
+      - name: Fix ResultActivity
+        run: |
+          RESULT_FILE=$(find "$RUNNER_TEMP/source" -path '*/app/src/main/java/id/zayn/ai/ResultActivity.kt' -print -quit)
+          if [ -z "$RESULT_FILE" ]; then
+            echo "ResultActivity.kt tidak ditemukan"
+            exit 1
+          fi
+          cat > "$RESULT_FILE" <<'EOF'
+          package id.zayn.ai
+
+          import android.app.Activity
+          import android.os.Bundle
+          import android.widget.*
+
+          class ResultActivity : Activity() {
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState)
+
+                  val text = intent.getStringExtra("recognizedText").orEmpty()
+
+                  val layout = LinearLayout(this).apply {
+                      orientation = LinearLayout.VERTICAL
+                      setPadding(20, 24, 20, 20)
+                      setBackgroundColor(0xFF0B1220.toInt())
+                  }
+
+                  val title = TextView(this).apply {
+                      this.text = "Zayn AI • Hasil pembacaan"
+                      textSize = 21f
+                      setTextColor(0xFFFFFFFF.toInt())
+                  }
+
+                  val body = TextView(this).apply {
+                      this.text = if (text.isBlank()) "Tidak ada teks yang terbaca. Pastikan soal terlihat jelas." else text
+                      textSize = 15f
+                      setTextColor(0xFFE2EEFF.toInt())
+                      setPadding(0, 18, 0, 18)
+                  }
+
+                  val info = TextView(this).apply {
+                      this.text = "Teks hasil OCR ditampilkan di atas. Untuk jawaban AI otomatis, proyek ini perlu dihubungkan ke backend AI yang aman."
+                      textSize = 12f
+                      setTextColor(0xFF9AABC2.toInt())
+                  }
+
+                  val close = Button(this).apply {
+                      this.text = "Tutup"
+                      setOnClickListener { finish() }
+                  }
+
+                  layout.addView(title)
+                  layout.addView(body)
+                  layout.addView(info)
+                  layout.addView(close)
+
+                  setContentView(layout)
+              }
           }
           EOF
 
